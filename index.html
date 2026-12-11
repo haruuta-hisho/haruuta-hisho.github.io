@@ -666,7 +666,7 @@
   .mail-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 0 0; }
   .mail-foot .mail-reply-hint { margin: 0; }
   .mail-skip {
-    flex: 0 0 auto; min-height: 36px; margin-left: auto; padding: 0 12px; border-radius: 999px;
+    flex: 0 0 auto; min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 999px;
     border: 1px solid var(--line); background: transparent; color: var(--muted);
     font-family: inherit; font-size: 12px; cursor: pointer;
   }
@@ -685,7 +685,7 @@
   }
   .mail-tool.warn { color: var(--badge-red-fg); border-color: var(--badge-red-fg); }
   .mail-tool:disabled { opacity: .5; cursor: default; }
-  .mail-pick { flex: 0 0 auto; min-width: 44px; min-height: 36px; margin-left: auto; padding: 0 12px; border-radius: 999px;
+  .mail-pick { flex: 0 0 auto; min-width: 44px; min-height: 44px; margin-left: auto; padding: 0 12px; border-radius: 999px;
     border: 1px solid var(--line); background: transparent; color: var(--muted); font-family: inherit; font-size: 12px; cursor: pointer; }
   .mail-pick.on { background: var(--lime); border-color: var(--lime); color: #131311; font-weight: 700; }
   .mail-row.picked { background: var(--badge-lime-bg); border-radius: 10px; }
@@ -729,6 +729,9 @@
   /* 代表がやること */
   .todos { margin: 10px 0 0; padding: 0; list-style: none; }
   .todo-row { padding: 12px 0; border-top: 1px solid var(--line); }
+  /* 送っている途中の行（押した瞬間に変える。2026-12-11） */
+  .pending-row { opacity: .45; transition: opacity .15s; }
+  .pending-row .todo-text, .pending-row .mail-subject, .pending-row .pl-name { text-decoration: line-through; }
   .todo-row:first-child { border-top: none; }
   /* 印を左に固定し、右に本文。長い文でも印の下に回り込ませない */
   .todo-head { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; }
@@ -1927,7 +1930,9 @@
 <script>
   var HISHO_PAGES = { api: "https://script.google.com/macros/s/AKfycbwbzmK6P7UEUn4wwze9gMWHVWV2ijAPqlJsAT_OLgu_2SON_j1d9TK3Qoie46EnQJ6P/exec", key: 'hisho.apiToken', lastKey: 'hisho.lastPage', timeoutMs: 90000 };
   // 前回の内容を先に出しているあいだも、そのまま呼んでよいもの（読むだけ）。ほか（返信不要・台帳を直す・送るなど）は最新が届いてから呼ぶ
-  var HISHO_READ_ACTIONS = ['getAiNote', 'getNews', 'getTenjikuState', 'adviceRecent', 'ledgerFetch', 'ledgerDoneList', 'mailOpen', 'lunchFetch', 'bizFetch', 'plantFetch', 'zaimFetch', 'kakeiFetch'];
+  var HISHO_READ_ACTIONS = ['getAiNote', 'getNews', 'getTenjikuState', 'adviceRecent', 'ledgerFetch', 'ledgerDoneList', 'mailOpen', 'lunchFetch', 'bizFetch', 'plantFetch', 'zaimFetch', 'kakeiFetch',
+    // 2026-12-11: 水槽（開いたときに決まった予定を一度だけ足すが、画面の古い内容をもとに書くものではない）と速さの記録
+    'aquaFetch', 'speedReport'];
   window.HISHO_STALE = false;
   var hishoPending = [];
   var hishoShown = false;   // 画面を一度でも出したか
@@ -1995,20 +2000,58 @@
     return '';
   }
   var hishoMemToken = '';
+  // 操作の速さの記録（2026-12-11。speed.js）。呼び出しごとに「関数の名前・かかったミリ秒・成功したか・時刻」だけを端末に貯める。
+  // 中身（引数・返事）は入れない。開いたときだけ、アプリの中の内訳（「台帳 0.5秒 / …」）を添える。
+  var HISHO_SPEED = { key: 'hisho.speed', keep: 300, per: 100, sending: false };
+  function hishoSpeedLoad() {
+    try { var a = JSON.parse(window.localStorage.getItem(HISHO_SPEED.key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function hishoSpeedStore(a) {
+    try { window.localStorage.setItem(HISHO_SPEED.key, JSON.stringify(a.slice(-HISHO_SPEED.keep))); } catch (e) { /* 残せない端末では記録しない */ }
+  }
+  function hishoSpeedAdd(action, ms, ok, sv, at, result) {
+    if (action === 'speedReport') return;
+    var r = { a: action, ms: ms, ok: !!ok, t: at, i: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
+    if (typeof sv === 'number') r.sv = sv;
+    if (action === 'page' && result && typeof result.timing === 'string') r.s = result.timing.slice(0, 300);
+    var a = hishoSpeedLoad();
+    a.push(r);
+    hishoSpeedStore(a);
+  }
+  // 貯めた分をアプリへ送る（送れた分だけ端末から消す。送れなければ次の回にまた送る）
+  function hishoSpeedSend() {
+    if (HISHO_SPEED.sending || window.HISHO_STALE) return;
+    var list = hishoSpeedLoad().slice(0, HISHO_SPEED.per);
+    if (!list.length) return;
+    HISHO_SPEED.sending = true;
+    hishoCall('speedReport', [list], function (r) {
+      HISHO_SPEED.sending = false;
+      if (!r || !r.ok) return;
+      var sent = {};
+      var key = function (x) { return x.i || (x.a + '|' + x.t + '|' + x.ms); };
+      list.forEach(function (x) { sent[key(x)] = true; });
+      hishoSpeedStore(hishoSpeedLoad().filter(function (x) { return !sent[key(x)]; }));
+    }, function () { HISHO_SPEED.sending = false; });
+  }
   // 合言葉付きで Apps Script を呼ぶ。外のページから送れるのは text/plain の本文だけ（見出しに合言葉は入れられない）
   function hishoCall(action, args, done, fail) {
     var token = hishoToken() || hishoMemToken;
     var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     // 返事は1回だけ使う（時間切れのあとに遅れて届いた返事は捨てる。AbortController が無い端末でも時間切れで先へ進める）
     var settled = false;
-    var finish = function (fn, v) { if (settled) return; settled = true; clearTimeout(timer); fn(v); };
+    var t0 = Date.now();
+    var finish = function (fn, v, sv) {
+      if (settled) return; settled = true; clearTimeout(timer);
+      try { hishoSpeedAdd(action, Date.now() - t0, fn === done, sv, t0, fn === done ? v : null); } catch (e) { /* 記録の失敗で操作は止めない */ }
+      fn(v);
+    };
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); finish(fail, new Error('timeout')); }, HISHO_PAGES.timeoutMs);
     fetch(HISHO_PAGES.api, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, credentials: 'omit', cache: 'no-store',
       body: JSON.stringify({ token: token, action: action, args: args || [] }), signal: ctrl ? ctrl.signal : undefined,
     }).then(function (r) { return r.json(); }).then(function (j) {
       if (settled) return;
-      if (j && j.ok) { finish(done, j.result); return; }
+      if (j && j.ok) { finish(done, j.result, j.sv); return; }
       var kind = (j && j.error) || 'server';
       if (kind === 'auth') hishoNeedToken('合言葉が違うか、作り直されています。今の画面でもう一度コピーして貼り付けてください。');
       finish(fail, new Error(kind));
@@ -2021,7 +2064,7 @@
       withSuccessHandler: function (f) { ok = f; return runner; },
       withFailureHandler: function (f) { ng = f; return runner; },
     };
-    ["getAiNote","adviceAsk","adviceRecent","ledgerFetch","ledgerSave","ledgerComplete","ledgerDelete","ledgerUndo","ledgerDoneList","getTenjikuState","mailOpen","mailDraft","mailSend","mailDismiss","mailRestore","mailDismissMany","mailRestoreMany","mailDismissBefore","mailDismissBeforeUndo","getNews","todoAdd","todoMark","bizFetch","bizReason","lunchFetch","lunchRecord","lunchRecordDelete","lunchAsk","lunchSaveDraft","lunchPlanSet","lunchPlanClear","lunchPlanBuy","aquaFetch","aquaRecord","aquaRecordDelete","aquaSetCount","aquaAckCounts","plantFetch","plantWater","plantWaterUndo","plantAdd","plantRemove","zaimFetch","zaimAuthStart","zaimDisconnect","kakeiFetch","kakeiEvaluate","quickAdd"].forEach(function (fn) {
+    ["getAiNote","adviceAsk","adviceRecent","ledgerFetch","ledgerSave","ledgerComplete","ledgerDelete","ledgerUndo","ledgerDoneList","getTenjikuState","mailOpen","mailDraft","mailSend","mailDismiss","mailRestore","mailDismissMany","mailRestoreMany","mailDismissBefore","mailDismissBeforeUndo","getNews","speedReport","todoAdd","todoMark","bizFetch","bizReason","lunchFetch","lunchRecord","lunchRecordDelete","lunchAsk","lunchSaveDraft","lunchPlanSet","lunchPlanClear","lunchPlanBuy","aquaFetch","aquaRecord","aquaRecordDelete","aquaSetCount","aquaAckCounts","plantFetch","plantWater","plantWaterUndo","plantAdd","plantRemove","zaimFetch","zaimAuthStart","zaimDisconnect","kakeiFetch","kakeiEvaluate","quickAdd"].forEach(function (fn) {
       runner[fn] = function () {
         var args = Array.prototype.slice.call(arguments);
         if (window.HISHO_STALE && HISHO_READ_ACTIONS.indexOf(fn) < 0) hishoPending.push({ fn: fn, args: args, ok: ok, ng: ng });
@@ -2079,6 +2122,7 @@
       hishoStaleBar('');
       hishoLoadNote(Date.now() - started, data && data.timing);
       hishoFlush(); // 待たせていた操作（返信不要など）を、最新の内容のあとで送る
+      setTimeout(hishoSpeedSend, 15000); // 速さの記録は、開いて落ち着いてから送る
     }, function (e) {
       if (e && e.message === 'auth') return; // 貼り付ける画面に切り替え済み
       if (hishoShown) {
@@ -2108,6 +2152,7 @@
     });
     if (!hishoToken()) { hishoNeedToken(''); return; }
     hishoLoad();
+    setInterval(function () { if (document.visibilityState === 'visible') hishoSpeedSend(); }, 300000);
   }
 </script>
 
@@ -4744,7 +4789,8 @@
   }
 
   // ==== マイ › 観葉植物（docs/spec.md 5-62）====
-  var PLANT_UI = { loaded: false, loading: false, busy: false, adding: false, manage: false, confirm: '', undoTimer: null };
+  var PLANT_UI = { loaded: false, loading: false, busy: false, adding: false, manage: false, confirm: '', undoTimer: null, pend: {} };
+  var PLANT_QUEUE = makeTapQueue(function () { return PLANT_UI.busy; });
 
   function setupPlant() {
     if (PLANT_UI.loaded || PLANT_UI.loading) return;
@@ -4763,11 +4809,12 @@
     google.script.run
       .withSuccessHandler(function (r) {
         PLANT_UI.busy = false;
+        setTimeout(PLANT_QUEUE.pump, 0);
         if (r && r.plant) DATA.plant = r.plant;
         if (!r || !r.ok) { toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
         onOk(r);
       })
-      .withFailureHandler(function () { PLANT_UI.busy = false; toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](arg);
+      .withFailureHandler(function () { PLANT_UI.busy = false; setTimeout(PLANT_QUEUE.pump, 0); toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](arg);
   }
 
   function renderPlant() {
@@ -4825,13 +4872,20 @@
         w.type = 'button';
         w.setAttribute('data-water', p.id);
         w.addEventListener('click', function () {
-          if (PLANT_UI.busy) return;
-          w.disabled = true;
-          w.textContent = '…';
-          plantCall('plantWater', { id: p.id }, function (r) { renderPlant(); plantShowUndo('「' + p.name + '」に水やりしました', r.id); },
-            function () { w.disabled = false; w.textContent = '水やりした'; });
+          // 返事を待たずに見た目を変え、裏で押した順に送る（続けて何鉢でも押せる）
+          if (PLANT_UI.pend[p.id]) return;
+          if (typeof google === 'undefined' || !google.script || !google.script.run) { toast('見本の画面なので変えません'); return; }
+          PLANT_UI.pend[p.id] = true;
+          w.textContent = '水やりした ✓';
+          markPendingRow(li);
+          PLANT_QUEUE.push(function (next) {
+            plantCall('plantWater', { id: p.id }, function (r) {
+              delete PLANT_UI.pend[p.id]; renderPlant(); plantShowUndo('「' + p.name + '」に水やりしました', r.id); next();
+            }, function () { delete PLANT_UI.pend[p.id]; renderPlant(); next(); });
+          });
         });
         li.appendChild(w);
+        if (PLANT_UI.pend[p.id]) { w.textContent = '水やりした ✓'; markPendingRow(li); }
       } else {
         li.appendChild(el('span', 'pl-done', '今日やった'));
       }
@@ -4902,14 +4956,20 @@
     btn.disabled = false;
     btn.textContent = '元に戻す';
     btn.onclick = function () {
-      if (btn.disabled || PLANT_UI.busy) return;
+      if (btn.disabled) return;
+      var mine = btn.onclick;
       clearTimeout(PLANT_UI.undoTimer);
       btn.disabled = true;
       btn.textContent = '戻しています…';
-      plantCall('plantWaterUndo', { id: id }, function () { bar.hidden = true; renderPlant(); toast('水やりを取り消しました'); }, function () {
-        btn.disabled = false;
-        btn.textContent = '元に戻す';
-        PLANT_UI.undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+      PLANT_QUEUE.push(function (next) {
+        plantCall('plantWaterUndo', { id: id }, function () { if (btn.onclick === mine) bar.hidden = true; renderPlant(); toast('水やりを取り消しました'); next(); }, function () {
+          if (btn.onclick === mine) {
+            btn.disabled = false;
+            btn.textContent = '元に戻す';
+            PLANT_UI.undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+          }
+          next();
+        });
       });
     };
     bar.hidden = false;
@@ -5944,7 +6004,27 @@
   }
 
   // 代表がやること。中身は config.js の TODO（Claude が反映のたびに書き替える）
-  var TODO_UI = { busy: false, adding: false, draft: '', when: '', undoTimer: null };
+  // 押した瞬間に見た目を変え、送るのは押した順に1つずつ（2026-12-11 速さの直し。代表「操作に時間がかかる」）。
+  // 表の書き込みは1つずつでないと「開いたときのままか」の確かめで後のほうが断られるので、送るのは並べない。
+  // isBusy が true のあいだは待ち、前の返事が来たら next() で次を送る。
+  function makeTapQueue(isBusy) {
+    var q = [];
+    var pump = function () {
+      if (isBusy() || !q.length) return;
+      var job = q.shift();
+      job(function () { setTimeout(pump, 0); });
+    };
+    return { push: function (job) { q.push(job); pump(); }, pump: pump, size: function () { return q.length; } };
+  }
+  // 送っている途中の行: 薄くして、ボタンを押せなくする（返事のあとの描き直しでも、送り終わるまではこの形）
+  function markPendingRow(li) {
+    if (!li) return;
+    li.classList.add('pending-row');
+    Array.prototype.forEach.call(li.querySelectorAll('button'), function (b) { b.disabled = true; });
+  }
+
+  var TODO_UI = { busy: false, adding: false, draft: '', when: '', undoTimer: null, pend: {} };
+  var TODO_QUEUE = makeTapQueue(function () { return TODO_UI.busy; });
 
   function renderTodo() {
     var card = document.getElementById('todo-card');
@@ -5986,6 +6066,7 @@
           li.appendChild(a);
         }
         if (t.editable && item.id) li.appendChild(todoActions(item));
+        if (item.id && TODO_UI.pend[item.id]) markPendingRow(li);
         ul.appendChild(li);
       });
       body.appendChild(ul);
@@ -6081,11 +6162,12 @@
     google.script.run
       .withSuccessHandler(function (r) {
         TODO_UI.busy = false;
+        setTimeout(TODO_QUEUE.pump, 0);
         if (r && r.todo) DATA.todo = r.todo;
         if (!r || !r.ok) { renderTodo(); toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
         onOk(r);
       })
-      .withFailureHandler(function () { TODO_UI.busy = false; toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](arg);
+      .withFailureHandler(function () { TODO_UI.busy = false; setTimeout(TODO_QUEUE.pump, 0); toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](arg);
   }
 
   function todoAddTap(text, btn) {
@@ -6102,6 +6184,22 @@
   }
 
   function todoMarkTap(item, state, btn) {
+    // 「済んだ」は返事を待たずに見た目を変え、裏で押した順に送る（続けて何件でも押せる）
+    if (state === 'done') {
+      if (TODO_UI.pend[item.id]) return;
+      if (typeof google === 'undefined' || !google.script || !google.script.run) { toast('見本の画面なので変えません'); return; }
+      TODO_UI.pend[item.id] = true;
+      markPendingRow(btn.closest ? btn.closest('li') : null);
+      TODO_QUEUE.push(function (next) {
+        todoCall('todoMark', { id: item.id, state: 'done' }, function (r) {
+          delete TODO_UI.pend[item.id];
+          renderTodo();
+          todoShowUndo('「' + item.text + '」を済んだにしました', item.id, r.previous, r.at);
+          next();
+        }, function () { delete TODO_UI.pend[item.id]; renderTodo(); next(); });
+      });
+      return;
+    }
     if (TODO_UI.busy) return;
     var label = btn.textContent;
     btn.disabled = true;
@@ -6129,14 +6227,21 @@
     btn.disabled = false;
     btn.textContent = '元に戻す';
     btn.onclick = function () {
-      if (btn.disabled || TODO_UI.busy) return;
+      if (btn.disabled) return;
+      var mine = btn.onclick;
       clearTimeout(TODO_UI.undoTimer);
       btn.disabled = true;
       btn.textContent = '戻しています…';
-      todoCall('todoMark', { id: id, state: previous || 'open', expect: { state: 'done', at: at } }, function () { bar.hidden = true; renderTodo(); toast('元に戻しました'); }, function () {
-        btn.disabled = false;
-        btn.textContent = '元に戻す';
-        TODO_UI.undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+      // 送り中なら黙って捨てず、押した順の列に並べる（2026-12-11 猪八戒の点検）
+      TODO_QUEUE.push(function (next) {
+        todoCall('todoMark', { id: id, state: previous || 'open', expect: { state: 'done', at: at } }, function () { if (btn.onclick === mine) bar.hidden = true; renderTodo(); toast('元に戻しました'); next(); }, function () {
+          if (btn.onclick === mine) {
+            btn.disabled = false;
+            btn.textContent = '元に戻す';
+            TODO_UI.undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+          }
+          next();
+        });
       });
     };
     bar.hidden = false;
@@ -6273,11 +6378,13 @@
         foot.appendChild(skip);
       }
       if (foot.childNodes.length) li.appendChild(foot);
+      if (!skipped && item.threadId && MAIL_UI.pend[item.threadId]) markPendingRow(li);
       return li;
   }
 
   // 「返信不要にしたもの（n件）」。押すと開いて、戻したり返信したりできる
-  var MAIL_UI = { showSkipped: false, busy: false, undoTimer: null, select: false, picked: {}, confirmBefore: false, confirmTimer: null };
+  var MAIL_UI = { showSkipped: false, busy: false, undoTimer: null, select: false, picked: {}, confirmBefore: false, confirmTimer: null, pend: {} };
+  var MAIL_QUEUE = makeTapQueue(function () { return MAIL_UI.busy; });
 
   // 一覧の上の道具（docs/spec.md 5-36）: まとめて選ぶ ／ 昨日までを全部返信不要（2回押しで実行）
   function renderMailTools(body, m) {
@@ -6383,20 +6490,29 @@
     google.script.run
       .withSuccessHandler(function (r) {
         MAIL_UI.busy = false;
+        setTimeout(MAIL_QUEUE.pump, 0);
         if (r && r.mail) { DATA.mail = r.mail; renderMail(); }
         if (!r || !r.ok) { toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
         onOk(r);
       })
-      .withFailureHandler(function () { MAIL_UI.busy = false; toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](threadId);
+      .withFailureHandler(function () { MAIL_UI.busy = false; setTimeout(MAIL_QUEUE.pump, 0); toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](threadId);
   }
 
   function mailSkipTap(item, btn) {
-    if (MAIL_UI.busy) return;
-    btn.disabled = true;
-    btn.textContent = '…';
-    mailCall('mailDismiss', item.threadId, function () {
-      mailShowUndo('「' + item.subject + '」を返信不要にしました', item);
-    }, function () { btn.disabled = false; btn.textContent = '返信不要'; });
+    // 返事を待たずに見た目を変え、裏で押した順に送る（続けて何通でも押せる）
+    if (MAIL_UI.pend[item.threadId]) return;
+    if (typeof google === 'undefined' || !google.script || !google.script.run) { toast('見本の画面なので変えません'); return; }
+    MAIL_UI.pend[item.threadId] = true;
+    btn.textContent = '返信不要 ✓';
+    markPendingRow(btn.closest ? btn.closest('li') : null);
+    MAIL_QUEUE.push(function (next) {
+      mailCall('mailDismiss', item.threadId, function () {
+        delete MAIL_UI.pend[item.threadId];
+        renderMail();
+        mailShowUndo('「' + item.subject + '」を返信不要にしました', item);
+        next();
+      }, function () { delete MAIL_UI.pend[item.threadId]; renderMail(); next(); });
+    });
   }
 
   function mailRestoreTap(item, btn) {
@@ -6427,14 +6543,20 @@
     btn.disabled = false;
     btn.textContent = '元に戻す';
     btn.onclick = function () {
-      if (btn.disabled || MAIL_UI.busy) return;
+      if (btn.disabled) return;
+      var mine = btn.onclick;
       clearTimeout(MAIL_UI.undoTimer);
       btn.disabled = true;
       btn.textContent = '戻しています…';
-      mailCall(undoFn || 'mailRestore', undoFn ? undoArg : item.threadId, function () { bar.hidden = true; toast('一覧に戻しました'); }, function () {
-        btn.disabled = false;
-        btn.textContent = '元に戻す';
-        MAIL_UI.undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+      MAIL_QUEUE.push(function (next) {
+        mailCall(undoFn || 'mailRestore', undoFn ? undoArg : item.threadId, function () { if (btn.onclick === mine) bar.hidden = true; toast('一覧に戻しました'); next(); }, function () {
+          if (btn.onclick === mine) {
+            btn.disabled = false;
+            btn.textContent = '元に戻す';
+            MAIL_UI.undoTimer = setTimeout(function () { bar.hidden = true; }, 8000);
+          }
+          next();
+        });
       });
     };
     bar.hidden = false;
@@ -8729,10 +8851,14 @@
     }
   }
 
+  // 前の読み込みが返ってくるまで次は出さない（遅い日に呼び出しが積み重なって、ほかの操作の枠を取らないように。2026-12-11）
   function pollTenjiku() {
+    if (TENJIKU.polling) return;
+    TENJIKU.polling = true;
     google.script.run
-      .withSuccessHandler(applyTenjikuState)
+      .withSuccessHandler(function (v) { TENJIKU.polling = false; applyTenjikuState(v); })
       .withFailureHandler(function () {
+        TENJIKU.polling = false;
         applyTenjikuState({ ok: false, errorText: 'つながりません' });
       })
       .getTenjikuState();
