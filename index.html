@@ -24,12 +24,12 @@
   :root {
     --bg: #131311;
     --card: #1D1D1A;
-    --line: #2C2C27;
+    --line: #3A3A33;
     --nav: #1A1A17;
     --text: #F2F0E8;
     --text-soft: #D9D6CB;
     --muted: #A09B8E;
-    --weak: #8B877B;
+    --weak: #A8A396;
     --lime: #C9F158;
     --on-lime: #131311;
     --badge-gray-bg: #26261F;
@@ -70,7 +70,7 @@
   }
 
   .eyebrow {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 3px;
     color: var(--weak);
     text-transform: uppercase;
@@ -381,7 +381,7 @@
   .cal-card { padding: 16px 10px 14px; overflow: hidden; }
   .cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
   .cal-title { flex: 1; text-align: center; }
-  .cal-eyebrow { font-size: 10px; letter-spacing: 3px; color: var(--weak); }
+  .cal-eyebrow { font-size: 12px; letter-spacing: 2px; color: var(--weak); }
   .cal-ym {
     font-family: "Shippori Mincho B1", serif; font-weight: 700;
     display: flex; align-items: baseline; justify-content: center; gap: 4px; margin-top: 2px;
@@ -503,8 +503,8 @@
   /* 月ごとの家計（spec 5-72） */
   .kk-svg { display: block; width: 100%; height: auto; }
   .kk-bar { cursor: pointer; }
-  .kk-bar.dim { opacity: .38; }
-  .kk-bar.partial { opacity: .55; }
+  .kk-bar.dim { opacity: .55; }
+  .kk-bar.partial { opacity: .7; }
   .kk-mlabel { font-size: 11px; fill: var(--muted); }
   .kk-mlabel.on { fill: var(--text); font-weight: 700; }
   .kk-vlabel { font-size: 10px; fill: var(--text-soft); font-variant-numeric: tabular-nums; }
@@ -585,7 +585,20 @@
   }
   .field textarea { min-height: 72px; resize: vertical; line-height: 1.5; }
   .field select:disabled { opacity: .45; }
+  /* 件数のまとめ帯（「今日」の予定の下） */
+  .jump-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 14px; }
+  .jump-bar button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--card);
+    color: var(--text-soft); font: inherit; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .jump-bar button b { color: var(--lime); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .jump-bar button:active { background: var(--badge-lime-bg); }
   .due-row { display: grid; grid-template-columns: 1.3fr 1fr 1.3fr; gap: 6px; }
+  /* 期日の早押し（12/11 採点 B-1）。押すと年・月・日の欄がその日になる */
+  .due-quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+  .due-quick button { min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    color: var(--text-soft); font: inherit; font-size: 13px; cursor: pointer; }
+  .due-quick button:active { background: var(--badge-lime-bg); color: var(--lime); }
+  /* 行事の編集: 保存・閉じるを下に貼り付ける（下に「消す」があるので、下の余白は詰めない） */
+  .sheet-actions.stick.mid { margin-bottom: 0; }
   /* 時間（spec 5-43）。iPhone では時刻のくるくるが出る */
   .time-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
   .time-row .time-sep { color: var(--muted); font-size: 14px; }
@@ -933,7 +946,7 @@
     gap: 4px;
     color: var(--weak);
     font-family: inherit;
-    font-size: 10px;
+    font-size: 12px;
     cursor: pointer;
     padding: 0;
   }
@@ -1168,6 +1181,10 @@
      ゆっくり呼吸して、たまに首をかしげる。急ぎがある日・雨の日は右上に印が付く。
      押すと今日の一言を下に出す。44px は指で押せる大きさの下限。 */
   .head-text { min-width: 0; }
+  /* 「今日」以外の画面では、あいさつと日付を出さず、その画面の中身から始める（12/11 採点 A-4） */
+  body.sub-screen header { padding: 12px 0 4px; }
+  body.sub-screen .head-text { display: none; }
+  body.sub-screen .molly { margin-left: auto; }
 
   .molly {
     flex: 0 0 auto;
@@ -1491,7 +1508,8 @@
   .bz-notes li.good::before { background: var(--lime); }
   .bz-notes li.warn::before { background: var(--badge-yellow-fg); }
   .bz-note-head { display: block; font-size: 15px; line-height: 1.5; }
-  .bz-note-body { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--soft); }
+  .bz-note-body { margin: 4px 0 0; font-size: 13px; line-height: 1.7; color: var(--text-soft); }
+  .bz-note-body b { color: var(--text); font-weight: 700; }
   .bz-years { margin: 0; padding: 0; list-style: none; }
   .bz-years li { padding: 12px 0; border-top: 1px solid var(--line); }
   .bz-years li:first-child { border-top: none; padding-top: 4px; }
@@ -1636,7 +1654,7 @@
   .lu-hist li:first-child { border-top: none; }
   .lu-hist .meta { display: block; font-size: 12px; color: var(--muted); }
   .adv-hero { padding: 4px 2px 14px; }
-  .adv-hero-eyebrow { font-size: 11px; letter-spacing: 3px; color: var(--lime); }
+  .adv-hero-eyebrow { font-size: 12px; letter-spacing: 2px; color: var(--lime); }
   .adv-hero-title { margin: 6px 0 4px; font-family: "Shippori Mincho B1", serif; font-weight: 700; font-size: 24px; color: var(--text); }
   .adv-hero-lead { margin: 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .adv-ask { position: relative; overflow: hidden; }
@@ -1758,7 +1776,7 @@
   .adv-item-panel .adv-quote { -webkit-line-clamp: unset; display: block; }
   /* ==== アクアリウム（docs/spec.md 5-55）==== */
   .aq-hero { padding: 4px 2px 12px; }
-  .aq-hero-eyebrow { font-size: 11px; letter-spacing: 3px; color: var(--lime); }
+  .aq-hero-eyebrow { font-size: 12px; letter-spacing: 2px; color: var(--lime); }
   .aq-hero-title { margin: 6px 0 4px; font-family: "Shippori Mincho B1", serif; font-weight: 700; font-size: 24px; color: var(--text); }
   .aq-hero-lead { margin: 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .aq-seg .seg-btn { font-size: 13px; letter-spacing: 0; padding: 0 4px; }
@@ -2002,7 +2020,7 @@
   var hishoMemToken = '';
   // 操作の速さの記録（2026-12-11。speed.js）。呼び出しごとに「関数の名前・かかったミリ秒・成功したか・時刻」だけを端末に貯める。
   // 中身（引数・返事）は入れない。開いたときだけ、アプリの中の内訳（「台帳 0.5秒 / …」）を添える。
-  var HISHO_SPEED = { key: 'hisho.speed', keep: 300, per: 100, sending: false };
+  var HISHO_SPEED = { key: 'hisho.speed', keep: 300, per: 100, sending: false, off: false };
   function hishoSpeedLoad() {
     try { var a = JSON.parse(window.localStorage.getItem(HISHO_SPEED.key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
   }
@@ -2010,7 +2028,7 @@
     try { window.localStorage.setItem(HISHO_SPEED.key, JSON.stringify(a.slice(-HISHO_SPEED.keep))); } catch (e) { /* 残せない端末では記録しない */ }
   }
   function hishoSpeedAdd(action, ms, ok, sv, at, result) {
-    if (action === 'speedReport') return;
+    if (action === 'speedReport' || HISHO_SPEED.off) return;
     var r = { a: action, ms: ms, ok: !!ok, t: at, i: Date.now().toString(36) + Math.random().toString(36).slice(2, 8) };
     if (typeof sv === 'number') r.sv = sv;
     if (action === 'page' && result && typeof result.timing === 'string') r.s = result.timing.slice(0, 300);
@@ -2020,12 +2038,14 @@
   }
   // 貯めた分をアプリへ送る（送れた分だけ端末から消す。送れなければ次の回にまた送る）
   function hishoSpeedSend() {
-    if (HISHO_SPEED.sending || window.HISHO_STALE) return;
+    if (HISHO_SPEED.sending || HISHO_SPEED.off || window.HISHO_STALE) return;
     var list = hishoSpeedLoad().slice(0, HISHO_SPEED.per);
     if (!list.length) return;
     HISHO_SPEED.sending = true;
     hishoCall('speedReport', [list], function (r) {
       HISHO_SPEED.sending = false;
+      // アプリ側で記録を止めてあれば、端末に貯めた分を消し、この画面では記録も送りもしない（12/11 採点 C-6）
+      if (r && r.kind === 'off') { HISHO_SPEED.off = true; try { window.localStorage.removeItem(HISHO_SPEED.key); } catch (e) { /* 消せない端末はそのまま */ } return; }
       if (!r || !r.ok) return;
       var sent = {};
       var key = function (x) { return x.i || (x.a + '|' + x.t + '|' + x.ms); };
@@ -2175,7 +2195,6 @@
 <div class="wrap">
   <header class="stagger">
     <div class="head-text">
-      <p class="eyebrow">TODAY</p>
       <h1 class="greeting" id="greeting"></h1>
       <p class="date" id="date"></p>
     </div>
@@ -2219,6 +2238,9 @@
     </div>
     <div id="body"></div>
   </section>
+
+  <!-- 件数のまとめ帯（12/11 採点 B-2）。押すとそのカードへ飛ぶ。中身は下のカードの件数から作る -->
+  <div class="jump-bar" id="jump-bar" role="navigation" aria-label="今日の中身へ飛ぶ" hidden></div>
 
   <section class="card stagger" id="todo-card">
     <div class="card-head">
@@ -2325,7 +2347,7 @@
           <svg viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="cal-title">
-          <div class="cal-eyebrow">CALENDAR</div>
+          <div class="cal-eyebrow">カレンダー</div>
           <div class="cal-ym" id="cal-ym"><span class="y" id="cal-y"></span><span class="m" id="cal-m"></span><span class="mu">月</span></div>
         </div>
         <button class="cal-nav" id="cal-next" type="button" aria-label="次の月">
@@ -2489,7 +2511,7 @@
     </div>
     <div id="my-aqua">
     <section class="aq-hero stagger">
-      <div class="aq-hero-eyebrow">MY ・ AQUARIUM</div>
+      <div class="aq-hero-eyebrow">アクアリウム</div>
       <h2 class="aq-hero-title">アクアリウム</h2>
       <p class="aq-hero-lead" id="aq-lead">事務所の書庫の上の 30cm 水槽</p>
     </section>
@@ -2599,7 +2621,7 @@
 
   <div class="screen" id="screen-advice" hidden>
     <section class="adv-hero stagger">
-      <div class="adv-hero-eyebrow">ADVISOR</div>
+      <div class="adv-hero-eyebrow">進言</div>
       <h2 class="adv-hero-title">相談する</h2>
       <p class="adv-hero-lead">迷っていることを書いてください。考え方を選ぶと、その目で Claude が答えます。</p>
     </section>
@@ -2666,7 +2688,13 @@
         <select id="le-month" aria-label="月"></select>
         <select id="le-day" aria-label="日"></select>
       </div>
-      <p class="field-hint">日が決まっていなければ「日は決めない」で月だけにできます。毎月の最後の日なら「月末」。年を「未定」にすると期日なしになります。</p>
+      <div class="due-quick" id="le-due-quick" role="group" aria-label="期日の早押し">
+        <button type="button" data-due="0">今日</button>
+        <button type="button" data-due="1">明日</button>
+        <button type="button" data-due="7">来週</button>
+        <button type="button" data-due="none">期日なし</button>
+      </div>
+      <p class="field-hint">月を選ぶと年は今年になります。日が決まっていなければ「日は決めない」で月だけにできます。毎月の最後の日なら「月末」。年を「未定」にすると期日なしになります。</p>
       <p class="field-error" data-error="DUE"></p>
     </div>
 
@@ -2725,7 +2753,7 @@
       <p class="done-hint" id="le-done-hint"></p>
     </div>
 
-    <div class="sheet-actions">
+    <div class="sheet-actions stick mid">
       <button class="btn" id="le-cancel" type="button">閉じる</button>
       <button class="btn primary" id="le-save" type="button">保存</button>
     </div>
@@ -2820,16 +2848,14 @@
 
   // タブと画面の対応。ここに無いタブは、押しても「これから作ります」と出るだけ
   var SCREEN_OF = { today: 'screen-today', ledger: 'screen-ledger', biz: 'screen-biz', lunch: 'screen-lunch', my: 'screen-my', advice: 'screen-advice' };
-  var EYEBROW_OF = { today: 'TODAY', ledger: 'LEDGER', biz: 'BUSINESS', lunch: 'LUNCH', my: 'MY', advice: 'ADVICE' };
 
-  // 画面を1つだけ出す。ヘッダーの小さい文字（TODAY など）も合わせて替える
+  // 画面を1つだけ出す。「今日」以外では、あいさつと日付を隠す（英字の小見出しは 12/11 にやめた）
   function showScreen(key) {
     Object.keys(SCREEN_OF).forEach(function (k) {
       var n = document.getElementById(SCREEN_OF[k]);
       if (n) n.hidden = (k !== key);
     });
-    var eyebrow = document.querySelector('.eyebrow');
-    if (eyebrow && EYEBROW_OF[key]) eyebrow.textContent = EYEBROW_OF[key];
+    document.body.classList.toggle('sub-screen', key !== 'today');
     window.scrollTo(0, 0);
     if (key === 'advice') setupAdvice();
     if (key === 'lunch') setupLunch();
@@ -3239,6 +3265,17 @@
     body.appendChild(grid);
   }
 
+  // 所見の文。Claude が書いた <b>…</b> だけを太字にし、ほかのタグは外して文字として出す（HTML として動かさない。12/11 採点 A-1）
+  function bizPlainText(t) { return String(t == null ? '' : t).replace(/<[^>]*>/g, ''); }
+  function bizRichText(node, t) {
+    String(t == null ? '' : t).split(/(<b>[\s\S]*?<\/b>)/i).forEach(function (part) {
+      var m = /^<b>([\s\S]*?)<\/b>$/i.exec(part);
+      if (m) node.appendChild(el('b', '', bizPlainText(m[1])));
+      else if (part) node.appendChild(document.createTextNode(bizPlainText(part)));
+    });
+    return node;
+  }
+
   // 所見（spec 5-65）。Claude が書いた文をそのまま文字として出す（HTML として動かさない）
   function renderBizNotes(n, folder) {
     bizShow('bz-notes-card', true);
@@ -3248,8 +3285,8 @@
     var ul = el('ul', 'bz-notes');
     n.items.forEach(function (it) {
       var li = el('li', it.tone === 'good' || it.tone === 'warn' ? it.tone : 'info');
-      li.appendChild(el('b', 'bz-note-head', it.head));
-      li.appendChild(el('p', 'bz-note-body', it.body));
+      li.appendChild(el('b', 'bz-note-head', bizPlainText(it.head)));
+      li.appendChild(bizRichText(el('p', 'bz-note-body'), it.body));
       ul.appendChild(li);
     });
     body.appendChild(ul);
@@ -4070,7 +4107,6 @@
 
   // ==== マイの中の切り替え（アクアリウム・観葉植物・家計）====
   var MY_SUBS = ['aqua', 'plant', 'zaim'];
-  var MY_EYEBROW = { aqua: 'MY', plant: 'MY ・ PLANTS', zaim: 'MY ・ MONEY' };
   var MY_UI = { sub: '' };
   function myPreview() { return !!(DATA.mySubPreview || DATA.aquaPreview || DATA.plantPreview || DATA.zaimPreview); }
   function setupMy() {
@@ -4107,8 +4143,6 @@
       b.classList.toggle('on', on);
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
-    var eyebrow = document.querySelector('.eyebrow');
-    if (eyebrow) eyebrow.textContent = MY_EYEBROW[MY_UI.sub];
     if (MY_UI.sub === 'plant') setupPlant(); else if (MY_UI.sub === 'zaim') setupZaim(); else setupAqua();
   }
 
@@ -4116,7 +4150,7 @@
   // 開くたびに、前に読んでから1分たっていれば読み直す（サーバー側でも数分とっておく）。
   // 見本では DATA.zaimPreview（zaimFetch の答えの形）
   var ZAIM_UI = { loaded: false, loading: false, at: 0, busy: false, cutSure: false, authUrl: '' };
-  var ZAIM_COLORS = ['#C9F158', '#A6CC4A', '#83A23F', '#647A36', '#4C5A2E'];
+  var ZAIM_COLORS = ['#C9F158', '#5FB7A6', '#E8A85C', '#7C9CE0', '#D7798F', '#A88BD8', '#D4C46A', '#6FA3B8'];
 
   // ==== 月ごとの家計（Zaim から書き出した CSV。docs/spec.md 5-72）====
   // 開くたびに、前に読んでから1分たっていれば読み直す。見本では DATA.kakeiPreview（kakeiFetch の答えの形）
@@ -4805,16 +4839,16 @@
 
   function plantCall(fn, arg, onOk, onFail) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) { toast('見本の画面なので変えません'); onFail(); return; }
-    PLANT_UI.busy = true;
-    google.script.run
-      .withSuccessHandler(function (r) {
-        PLANT_UI.busy = false;
-        setTimeout(PLANT_QUEUE.pump, 0);
-        if (r && r.plant) DATA.plant = r.plant;
-        if (!r || !r.ok) { toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
-        onOk(r);
-      })
-      .withFailureHandler(function () { PLANT_UI.busy = false; setTimeout(PLANT_QUEUE.pump, 0); toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](arg);
+    runQueued(PLANT_UI, PLANT_QUEUE, fn, arg, function (r) {
+      if (r && r.plant) DATA.plant = r.plant;
+      if (!r || !r.ok) { toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
+      onOk(r);
+    }, function (late) {
+      toast(late ? '返事が来ないので、最新を読み直します。' : LOST_TEXT.net);
+      onFail();
+      // 時間切れのあとは、表がどうなったか分からないので読み直す（裏で書けていることがある）
+      if (late && !PLANT_UI.loading) { PLANT_UI.loaded = false; setupPlant(); }
+    });
   }
 
   function renderPlant() {
@@ -4862,7 +4896,7 @@
         del.type = 'button';
         del.setAttribute('data-del', p.id);
         del.addEventListener('click', function () {
-          if (PLANT_UI.busy) return;
+          if (PLANT_UI.busy) { busyToast(); return; }
           if (PLANT_UI.confirm !== p.id) { PLANT_UI.confirm = p.id; renderPlant(); return; }
           plantCall('plantRemove', { id: p.id, name: p.name }, function () { PLANT_UI.confirm = ''; renderPlant(); toast('「' + p.name + '」を消しました'); }, function () { PLANT_UI.confirm = ''; renderPlant(); });
         });
@@ -4929,7 +4963,7 @@
     cancel.addEventListener('click', function () { PLANT_UI.adding = false; renderPlant(); });
     var save = el('button', 'go', '足す'); save.type = 'button'; save.id = 'pl-save';
     save.addEventListener('click', function () {
-      if (PLANT_UI.busy) return;
+      if (PLANT_UI.busy) { busyToast(); return; }
       save.disabled = true;
       plantCall('plantAdd', { name: name.value, place: place.value, every: every.value === '' ? '' : Number(every.value), last: last.value },
         function () { PLANT_UI.adding = false; renderPlant(); toast('「' + name.value.trim() + '」を足しました'); },
@@ -5707,7 +5741,7 @@
     var head = el('div', 'adv-answer-head');
     var eb = el('div', 'adv-answer-eyebrow');
     eb.appendChild(advIcon(ADV_SPARK));
-    eb.appendChild(document.createTextNode('ANSWER'));
+    eb.appendChild(document.createTextNode('答え'));
     head.appendChild(eb);
     box.appendChild(head);
     var wait = el('div', 'adv-wait');
@@ -5724,7 +5758,7 @@
     var head = el('div', 'adv-answer-head');
     var eb = el('div', 'adv-answer-eyebrow');
     eb.appendChild(advIcon(ADV_SPARK));
-    eb.appendChild(document.createTextNode('ANSWER'));
+    eb.appendChild(document.createTextNode('答え'));
     head.appendChild(eb);
     head.appendChild(el('span', 'adv-tag', e.label));
     box.appendChild(head);
@@ -6012,14 +6046,35 @@
     var pump = function () {
       if (isBusy() || !q.length) return;
       var job = q.shift();
-      job(function () { setTimeout(pump, 0); });
+      // 1つが途中で落ちても、後ろに並んだ操作は止めない（12/11 採点 C-2）
+      try { job(function () { setTimeout(pump, 0); }); } catch (e) { setTimeout(pump, 0); }
     };
     return { push: function (job) { q.push(job); pump(); }, pump: pump, size: function () { return q.length; } };
   }
+  // 書き込みを送る。返事が60秒来なければ待つのをやめて次へ進む（遅れて届いた返事は捨てる。12/11 採点 C-1）。
+  // onReply(r) は返事が来たとき、onLost(timedOut) はつながらない・時間切れのとき、どちらか1回だけ呼ぶ
+  var CALL_TIMEOUT_MS = 60000;
+  function runQueued(ui, queue, fn, arg, onReply, onLost) {
+    ui.busy = true;
+    var over = false;
+    var finish = function () { over = true; clearTimeout(timer); ui.busy = false; setTimeout(queue.pump, 0); };
+    var timer = setTimeout(function () { if (over) return; finish(); onLost(true); }, CALL_TIMEOUT_MS);
+    // 送る前に落ちたら、60秒待たせずにすぐ解く（12/11 猪八戒の指摘）
+    try {
+      google.script.run
+        .withSuccessHandler(function (r) { if (over) return; finish(); onReply(r); })
+        .withFailureHandler(function () { if (over) return; finish(); onLost(false); })[fn](arg);
+    } catch (e) { if (!over) { finish(); onLost(false); } }
+  }
+  var LOST_TEXT = { net: 'つながりませんでした。もう一度押してください。', late: '返事が来ません。少しおいて画面を開き直すと、最新になります。' };
+  // 送っている途中に別の操作を押されたとき、黙って無視しない（12/11 採点 C-3）
+  function busyToast() { toast('前の操作を送っています。少しお待ちください'); }
+
   // 送っている途中の行: 薄くして、ボタンを押せなくする（返事のあとの描き直しでも、送り終わるまではこの形）
   function markPendingRow(li) {
     if (!li) return;
     li.classList.add('pending-row');
+    li.setAttribute('aria-disabled', 'true');
     Array.prototype.forEach.call(li.querySelectorAll('button'), function (b) { b.disabled = true; });
   }
 
@@ -6158,20 +6213,15 @@
 
   function todoCall(fn, arg, onOk, onFail) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) { toast('見本の画面なので変えません'); onFail(); return; }
-    TODO_UI.busy = true;
-    google.script.run
-      .withSuccessHandler(function (r) {
-        TODO_UI.busy = false;
-        setTimeout(TODO_QUEUE.pump, 0);
-        if (r && r.todo) DATA.todo = r.todo;
-        if (!r || !r.ok) { renderTodo(); toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
-        onOk(r);
-      })
-      .withFailureHandler(function () { TODO_UI.busy = false; setTimeout(TODO_QUEUE.pump, 0); toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](arg);
+    runQueued(TODO_UI, TODO_QUEUE, fn, arg, function (r) {
+      if (r && r.todo) DATA.todo = r.todo;
+      if (!r || !r.ok) { renderTodo(); toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
+      onOk(r);
+    }, function (late) { toast(late ? LOST_TEXT.late : LOST_TEXT.net); onFail(); });
   }
 
   function todoAddTap(text, btn) {
-    if (TODO_UI.busy) return;
+    if (TODO_UI.busy) { busyToast(); return; }
     if (!String(text || '').trim()) { toast('何をするかを書いてください'); return; }
     btn.disabled = true;
     btn.textContent = '…';
@@ -6200,7 +6250,7 @@
       });
       return;
     }
-    if (TODO_UI.busy) return;
+    if (TODO_UI.busy) { busyToast(); return; }
     var label = btn.textContent;
     btn.disabled = true;
     btn.textContent = '…';
@@ -6360,10 +6410,12 @@
         li.tabIndex = 0;
         li.setAttribute('aria-label', item.from + '「' + item.subject + '」を開いて返信する');
         foot.appendChild(el('span', 'mail-reply-hint', '開いて返信する ›'));
-        li.addEventListener('click', function () { openMailReply(item, li); });
+        // 返信不要を送っている途中の行は開かない（12/11 採点 C-4）
+        var openIt = function () { if (MAIL_UI.pend[item.threadId]) { busyToast(); return; } openMailReply(item, li); };
+        li.addEventListener('click', openIt);
         li.addEventListener('keydown', function (e) {
           if (e.target !== li) return;
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMailReply(item, li); }
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openIt(); }
         });
       }
       // 返信不要・戻す（docs/spec.md 5-30）。行を開かずに押せる
@@ -6439,7 +6491,8 @@
   }
 
   function mailManyTap(ids, btn) {
-    if (MAIL_UI.busy || !ids.length) return;
+    if (!ids.length) return;
+    if (MAIL_UI.busy) { busyToast(); return; }
     btn.disabled = true;
     btn.textContent = '…';
     mailCall('mailDismissMany', ids, function (r) {
@@ -6452,7 +6505,7 @@
 
   // 1回目で文字が変わり、5秒以内にもう一度押すと実行（間違えて押しても何も起きない）
   function mailBeforeTap(btn) {
-    if (MAIL_UI.busy) return;
+    if (MAIL_UI.busy) { busyToast(); return; }
     if (!MAIL_UI.confirmBefore) {
       MAIL_UI.confirmBefore = true;
       renderMail();
@@ -6486,16 +6539,11 @@
 
   function mailCall(fn, threadId, onOk, onFail) {
     if (typeof google === 'undefined' || !google.script || !google.script.run) { toast('見本の画面なので変えません'); onFail(); return; }
-    MAIL_UI.busy = true;
-    google.script.run
-      .withSuccessHandler(function (r) {
-        MAIL_UI.busy = false;
-        setTimeout(MAIL_QUEUE.pump, 0);
-        if (r && r.mail) { DATA.mail = r.mail; renderMail(); }
-        if (!r || !r.ok) { toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
-        onOk(r);
-      })
-      .withFailureHandler(function () { MAIL_UI.busy = false; setTimeout(MAIL_QUEUE.pump, 0); toast('つながりませんでした。もう一度押してください。'); onFail(); })[fn](threadId);
+    runQueued(MAIL_UI, MAIL_QUEUE, fn, threadId, function (r) {
+      if (r && r.mail) { DATA.mail = r.mail; renderMail(); }
+      if (!r || !r.ok) { toast((r && r.message) || 'できませんでした。もう一度押してください。'); onFail(); return; }
+      onOk(r);
+    }, function (late) { toast(late ? LOST_TEXT.late : LOST_TEXT.net); onFail(); });
   }
 
   function mailSkipTap(item, btn) {
@@ -6516,7 +6564,7 @@
   }
 
   function mailRestoreTap(item, btn) {
-    if (MAIL_UI.busy) return;
+    if (MAIL_UI.busy) { busyToast(); return; }
     btn.disabled = true;
     btn.textContent = '…';
     mailCall('mailRestore', item.threadId, function () { toast('一覧に戻しました'); },
@@ -7609,7 +7657,8 @@
     var y = document.getElementById('le-year');
     var m = document.getElementById('le-month');
     var d = document.getElementById('le-day');
-    m.disabled = !y.value;
+    // 月は年を選ばなくても選べる（選ぶと年は今年になる。12/11 採点 B-1）。年を「未定」にしたら月・日は空にする
+    m.disabled = false;
     if (!y.value) m.value = '';
     d.disabled = !m.value;
     if (!m.value) d.value = '';
@@ -7620,6 +7669,20 @@
       d.options[i].disabled = n > last;
     }
     if (Number(d.value) > last) d.value = '';
+  }
+
+  function setDueQuick(what) {
+    var y = document.getElementById('le-year');
+    var m = document.getElementById('le-month');
+    var d = document.getElementById('le-day');
+    if (what === 'none') { y.value = ''; syncDue(); return; }
+    var t = new Date();
+    t.setDate(t.getDate() + Number(what));
+    y.value = String(t.getFullYear());
+    m.value = String(t.getMonth() + 1);
+    syncDue();
+    d.value = String(t.getDate());
+    syncDue();
   }
 
   function dueValue() {
@@ -7977,7 +8040,15 @@
     document.getElementById('lc-cancel').addEventListener('click', closeConfirm);
     document.getElementById('lc-ok').addEventListener('click', onConfirmOk);
     document.getElementById('le-year').addEventListener('change', syncDue);
-    document.getElementById('le-month').addEventListener('change', syncDue);
+    document.getElementById('le-month').addEventListener('change', function () {
+      var y = document.getElementById('le-year');
+      if (!y.value && this.value) y.value = String(new Date().getFullYear());
+      syncDue();
+    });
+    // 期日の早押し（今日・明日・来週・期日なし）
+    Array.prototype.forEach.call(document.querySelectorAll('#le-due-quick [data-due]'), function (b) {
+      b.addEventListener('click', function () { setDueQuick(b.getAttribute('data-due')); });
+    });
     ['le-time-start', 'le-time-end'].forEach(function (id) {
       document.getElementById(id).addEventListener('input', syncTime);
       document.getElementById(id).addEventListener('change', syncTime);
@@ -8371,6 +8442,56 @@
    * 途中でどうなっても、**最後は必ず元の文字に戻す**（数え間違いを画面に残さないため）。
    * 0 のものは回さない（動かないので、ちらつくだけ）。
    */
+  // 件数のまとめ帯。下のカードの件数の札を読んで作る（同じ数え方を2か所に書かない）
+  var JUMPS = [
+    { card: 'todo-card', label: 'やること', chip: 'todo-count' },
+    { card: 'mail-card', label: 'メール', chip: 'mail-count' },
+    { card: 'weather-card', label: '天気' },
+    { card: 'news-card', label: 'ニュース' },
+  ];
+  function renderJumpBar() {
+    var bar = document.getElementById('jump-bar');
+    if (!bar) return;
+    var list = JUMPS.filter(function (j) {
+      var c = document.getElementById(j.card);
+      return c && !c.hidden && c.style.display !== 'none';
+    }).map(function (j) {
+      var chip = j.chip && document.getElementById(j.chip);
+      var n = chip ? (/\d+/.exec(chip.textContent || '') || [''])[0] : '';
+      return { card: j.card, label: j.label, n: n };
+    });
+    var sig = JSON.stringify(list);
+    if (bar.getAttribute('data-sig') === sig) return;
+    bar.setAttribute('data-sig', sig);
+    bar.textContent = '';
+    list.forEach(function (j) {
+      var b = el('button', '');
+      b.type = 'button';
+      b.setAttribute('data-jump', j.card);
+      b.appendChild(document.createTextNode(j.label));
+      if (j.n !== '') b.appendChild(el('b', '', j.n + '件'));
+      b.setAttribute('aria-label', j.label + (j.n !== '' ? ' ' + j.n + '件' : '') + 'へ飛ぶ');
+      b.addEventListener('click', function () {
+        var c = document.getElementById(j.card);
+        if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      bar.appendChild(b);
+    });
+    bar.hidden = list.length < 2;
+  }
+  // カードの件数・出す出さないが変わったら作り直す（描き直しの道が多いので、札とカードを見張る）
+  function watchJumpBar() {
+    renderJumpBar();
+    if (typeof MutationObserver === 'undefined') return;
+    var mo = new MutationObserver(function () { renderJumpBar(); });
+    JUMPS.forEach(function (j) {
+      var c = document.getElementById(j.card);
+      if (c) mo.observe(c, { attributes: true, attributeFilter: ['hidden', 'style'] });
+      var chip = j.chip && document.getElementById(j.chip);
+      if (chip) mo.observe(chip, { childList: true, characterData: true, subtree: true });
+    });
+  }
+
   function startNumbers() {
     var nodes = document.querySelectorAll('.count-chip, .stat-num');
     var list = [];
@@ -8946,6 +9067,7 @@
     renderWeather();
     renderHealth();
     loadNews();
+    watchJumpBar();
     setupTenjiku();
     setupNewPagePanel();
     renderNav();
